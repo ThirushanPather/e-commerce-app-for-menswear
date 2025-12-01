@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: menswear-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: menswear_user
+      POSTGRES_PASSWORD: menswear_password
+      POSTGRES_DB: menswear_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - menswear-network
+
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: menswear-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://menswear_user:menswear_password@postgres:5432/menswear_db
+    depends_on:
+      - postgres
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - menswear-network
+    command: npm run dev
+
+volumes:
+  postgres_data:
+
+networks:
+  menswear-network:
+    driver: bridge
